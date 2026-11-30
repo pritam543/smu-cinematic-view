@@ -1,0 +1,223 @@
+﻿@import "tailwindcss";
+
+@layer base {
+  body {
+    font-family: 'Inter', sans-serif;
+    background: linear-gradient(135deg, #dbeafe 0%, #fce7f3 38%, #e0e7ff 72%, #d1fae5 100%);
+    color: #0f172a;
+    overflow-x: hidden;
+  }
+
+  code, pre, .font-mono {
+    font-family: 'JetBrains Mono', monospace;
+  }
+}
+
+/* Liquid-Smooth Staggered Flow (Zero Zoom, Zero Overlap) */
+@keyframes silkyFlowUp {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 42px, 0);
+    filter: blur(5px);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    filter: blur(0px);
+  }
+}
+
+.flow-item {
+  opacity: 0;
+  will-change: transform, opacity, filter;
+  animation: silkyFlowUp 1.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.flow-delay-1 { animation-delay: 0.05s; }
+.flow-delay-2 { animation-delay: 0.16s; }
+.flow-delay-3 { animation-delay: 0.27s; }
+.flow-delay-4 { animation-delay: 0.38s; }
+.flow-delay-5 { animation-delay: 0.49s; }
+.flow-delay-6 { animation-delay: 0.60s; }
+
+/* Premium Interactive Pastel Cards with Cursor Spotlight, Glossy Sheen & Gradient Ring */
+.card-pastel {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(145deg, rgba(239, 246, 255, 0.96) 0%, rgba(253, 242, 248, 0.96) 100%);
+  border: 1.5px solid rgba(99, 102, 241, 0.28);
+  box-shadow: 0 18px 42px -14px rgba(49, 46, 129, 0.14), 0 4px 14px rgba(219, 39, 119, 0.08);
+  transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 0.5s cubic-bezier(0.16, 1, 0.3, 1),
+              border-color 0.35s ease,
+              background 0.4s ease;
+}
+
+.card-pastel::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    460px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(236, 72, 153, 0.24),
+    rgba(99, 102, 241, 0.16) 40%,
+    rgba(56, 189, 248, 0.10) 65%,
+    transparent 80%
+  );
+  transition: opacity 0.4s ease;
+}
+
+.card-pastel::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -130%;
+  width: 85%;
+  height: 100%;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.78) 50%,
+    transparent 100%
+  );
+  transform: skewX(-20deg);
+  transition: left 0.85s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.card-pastel:hover {
+  border-color: #ec4899;
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.99) 0%, rgba(252, 231, 243, 0.98) 100%);
+  box-shadow: 0 32px 66px -12px rgba(219, 39, 119, 0.28),
+              0 14px 30px rgba(79, 70, 229, 0.22),
+              0 0 0 3px rgba(244, 114, 182, 0.18);
+}
+
+.card-pastel:hover::before {
+  opacity: 1;
+}
+
+.card-pastel:hover::after {
+  left: 155%;
+}
+
+/* Heading Underline Reveal + Color Glide on Hover */
+.hover-gradient-text {
+  position: relative;
+  display: inline-block;
+  transition: color 0.35s ease, transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.hover-gradient-text::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: -2px;
+  width: 0%;
+  height: 2px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, #ec4899, #6366f1);
+  transition: width 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.group:hover .hover-gradient-text {
+  color: #be185d;
+  transform: translateX(4px);
+}
+
+.group:hover .hover-gradient-text::after {
+  width: 100%;
+}
+
+/* Icon Spring Pop & Glow */
+.hover-icon-pop {
+  transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.45s ease, filter 0.35s ease;
+}
+
+.group:hover .hover-icon-pop {
+  transform: scale(1.16) rotate(-8deg);
+  box-shadow: 0 12px 24px -4px rgba(236, 72, 153, 0.42);
+  filter: brightness(1.08);
+}
+
+/* Interactive Tech Chips */
+.tech-chip {
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+              background 0.35s ease,
+              color 0.35s ease,
+              box-shadow 0.35s ease;
+}
+
+.tech-chip:hover {
+  transform: translateY(-3px) scale(1.06);
+  background: linear-gradient(135deg, #ec4899 0%, #6366f1 100%) !important;
+  color: #ffffff !important;
+  box-shadow: 0 10px 18px -4px rgba(236, 72, 153, 0.45);
+}
+
+/* Magnetic Buttons with Ripple Glow */
+.btn-magnetic {
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.4s ease, filter 0.3s ease;
+}
+
+.btn-magnetic:hover {
+  transform: translateY(-4px) scale(1.015);
+  box-shadow: 0 20px 38px -8px rgba(219, 39, 119, 0.48), 0 0 0 3px rgba(99, 102, 241, 0.18);
+  filter: brightness(1.06);
+}
+
+/* Vertical Navigation Rail & Interactive Nav Buttons */
+.vertical-nav-rail {
+  background: linear-gradient(180deg, rgba(253, 242, 248, 0.96) 0%, rgba(239, 246, 255, 0.96) 50%, rgba(237, 233, 254, 0.96) 100%);
+  backdrop-filter: blur(18px);
+  border-right: 1.5px solid rgba(244, 114, 182, 0.35);
+  box-shadow: 12px 0 38px -12px rgba(131, 24, 67, 0.14);
+}
+
+@keyframes navItemGlow {
+  0%, 100% { box-shadow: 0 8px 20px -4px rgba(236, 72, 153, 0.42); }
+  50% { box-shadow: 0 12px 28px -2px rgba(79, 70, 229, 0.50); }
+}
+
+.nav-btn-active {
+  background: linear-gradient(135deg, #ec4899 0%, #6366f1 100%);
+  color: #ffffff;
+  animation: navItemGlow 3s ease-in-out infinite;
+}
+
+.nav-btn-idle {
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+              background-color 0.3s ease,
+              color 0.3s ease,
+              box-shadow 0.35s ease;
+}
+
+.nav-btn-idle:hover {
+  transform: translateX(6px);
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.98), rgba(252, 231, 243, 0.95));
+  color: #be185d;
+  box-shadow: 0 8px 20px -6px rgba(236, 72, 153, 0.25);
+}
+
+.copilot-box-hover {
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.35s ease, border-color 0.35s ease;
+}
+
+.copilot-box-hover:hover {
+  border-color: #ec4899;
+  box-shadow: 0 14px 30px -8px rgba(236, 72, 153, 0.26);
+}
+
+.scene-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+.scene-scroll::-webkit-scrollbar-thumb {
+  background: rgba(236, 72, 153, 0.45);
+  border-radius: 9999px;
+}
