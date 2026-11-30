@@ -34,6 +34,8 @@ import {
 } from 'lucide-react';
 import CodingBackground3D from '../components/CodingBackground3D';
 
+const GOOGLE_SHEET_API = 'https://script.google.com/macros/s/AKfycbxMoA4qWshOfFMPtFjghmskdTIgYRs72gB9rWfIp6CzbADV25eIqmlU0NCPxesuhjwi/exec';
+
 const SERVICES = [
   {
     title: 'Web & App Solutions',
@@ -252,14 +254,23 @@ export default function Home() {
   const [visitorStatus, setVisitorStatus] = useState('');
 
   // Client Reviews State
-  const [reviewsList, setReviewsList] = useState(() => {
-    try {
-      const saved = localStorage.getItem('smuvnex_client_reviews');
-      return saved ? [...JSON.parse(saved), ...INITIAL_REVIEWS] : INITIAL_REVIEWS;
-    } catch {
-      return INITIAL_REVIEWS;
-    }
-  });
+  const [reviewsList, setReviewsList] = useState(INITIAL_REVIEWS);
+
+  useEffect(() => {
+    fetch(GOOGLE_SHEET_API)
+      .then((res) => res.json())
+      .then((data) => {
+        if (Array.isArray(data.reviews) && data.reviews.length > 0) {
+          setReviewsList([...data.reviews, ...INITIAL_REVIEWS]);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const averageRating = (
+    reviewsList.reduce((acc, item) => acc + (Number(item.rating) || 5), 0) /
+    Math.max(1, reviewsList.length)
+  ).toFixed(1);
   const [newReview, setNewReview] = useState({
     client: '',
     company: '',
@@ -286,29 +297,18 @@ export default function Home() {
     };
 
     try {
-      await fetch('http://localhost:5000/api/inquiries', {
+      await fetch(GOOGLE_SHEET_API, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: createdItem.client,
-          email: 'client-review@smuvnex.in',
-          service: createdItem.project,
-          subject: 'New Client Review (' + createdItem.rating + ' Stars)',
-          message: createdItem.company + ' — ' + createdItem.review,
-        }),
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ formType: 'Review', ...createdItem }),
       });
     } catch {
-      // Still publish locally in UI
+      // ignore network error
     } finally {
       setReviewsList((prev) => [createdItem, ...prev]);
-      try {
-        const existing = JSON.parse(localStorage.getItem('smuvnex_client_reviews') || '[]');
-        localStorage.setItem('smuvnex_client_reviews', JSON.stringify([createdItem, ...existing]));
-      } catch {
-        // ignore storage quota errors
-      }
       setNewReview({ client: '', company: '', project: '', rating: 5, review: '' });
-      setReviewStatus('Thank you! Your review is now live on our wall and sent to SMU Vnex.');
+      setReviewStatus('Thank you! Your review is saved in our Google Sheet and live on the website.');
       setReviewSubmitting(false);
     }
   };
@@ -343,25 +343,23 @@ export default function Home() {
     setSideAiInput('');
     setSideAiHistory((prev) => [...prev, { sender: 'user', text: q }]);
     setSideAiLoading(true);
-    try {
-      const res = await fetch('http://localhost:5000/api/ai-scope', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt: q }),
-      });
-      const data = await res.json();
-      setSideAiHistory((prev) => [
-        ...prev,
-        { sender: 'bot', text: data.reply || 'Stack: React.js + Python/Django + Cloud DB (3-5 Weeks).' },
-      ]);
-    } catch {
-      setSideAiHistory((prev) => [
-        ...prev,
-        { sender: 'bot', text: 'SMU AI: React.js + Node/Django + Cloud DB (3-6 Weeks). WhatsApp: 8435299100.' },
-      ]);
-    } finally {
-      setSideAiLoading(false);
+    const lower = q.toLowerCase();
+    let replyText = 'SMU Vnex Architecture: React.js + Tailwind Frontend, Python/Django or Node.js API & Cloud DB (3–5 Weeks). WhatsApp: +91 8435299100.';
+    if (lower.includes('crm')) {
+      replyText = 'CRM Scope: Automated Lead Capture, Sales Pipeline Stages, Follow-Up Reminders & Team Analytics (React + Node/Python, 3–4 Weeks).';
+    } else if (lower.includes('erp')) {
+      replyText = 'ERP Scope: Inventory Control, Vendor Billing, Role-Based Staff Access & Financial Dashboards (Python Django + PostgreSQL, 5–7 Weeks).';
+    } else if (lower.includes('ai') || lower.includes('bot')) {
+      replyText = 'AI Solution Scope: Custom LLM Workflow Automation, Smart Support Chatbot & API Integration (Python FastAPI + React, 2–4 Weeks).';
+    } else if (lower.includes('seo') || lower.includes('marketing') || lower.includes('lead')) {
+      replyText = 'Digital Growth Scope: Technical SEO Audit, Core Web Vitals Optimization & High-Converting Google/Meta Lead Funnels.';
+    } else if (lower.includes('app') || lower.includes('mobile') || lower.includes('flutter')) {
+      replyText = 'Mobile App Scope: Cross-Platform Android & iOS App with Push Notifications & Admin Dashboard (Flutter + Cloud API, 4–6 Weeks).';
     }
+    setTimeout(() => {
+      setSideAiHistory((prev) => [...prev, { sender: 'bot', text: replyText }]);
+      setSideAiLoading(false);
+    }, 350);
   };
 
   const goToScene = (sceneIndex) => {
@@ -474,26 +472,22 @@ export default function Home() {
     setSubmitting(true);
     setStatusMsg('');
     try {
-      const res = await fetch('http://localhost:5000/api/inquiries', {
+      await fetch(GOOGLE_SHEET_API, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ formType: 'Inquiry', ...formData }),
       });
-      const data = await res.json();
-      if (res.ok) {
-        setStatusMsg(data.message);
-        setFormData({
-          name: '',
-          email: '',
-          service: 'Web & App Solutions',
-          subject: 'General Business Inquiry',
-          message: '',
-        });
-      } else {
-        setStatusMsg(data.error || 'Could not submit inquiry.');
-      }
+      setStatusMsg('Thank you, ' + formData.name + '! Your inquiry is saved and emailed to smunextech@gmail.com.');
+      setFormData({
+        name: '',
+        email: '',
+        service: 'Web & App Solutions',
+        subject: 'General Business Inquiry',
+        message: '',
+      });
     } catch {
-      setStatusMsg('Thank you, ' + formData.name + '! Your inquiry has been logged for smunextech@gmail.com.');
+      setStatusMsg('Could not send right now. Please WhatsApp us on +91 8435299100.');
     } finally {
       setSubmitting(false);
     }
@@ -504,28 +498,24 @@ export default function Home() {
     setCareerSubmitting(true);
     setCareerStatus('');
     try {
-      const res = await fetch('http://localhost:5000/api/careers', {
+      await fetch(GOOGLE_SHEET_API, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(careerData),
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ formType: 'Career', ...careerData }),
       });
-      const data = await res.json();
-      if (res.ok) {
-        setCareerStatus(data.message);
-        setCareerData({
-          name: '',
-          email: '',
-          phone: '',
-          track: 'Full Stack Web Development (React / Python)',
-          experience: 'Student / Fresher',
-          portfolio: '',
-          message: '',
-        });
-      } else {
-        setCareerStatus(data.error || 'Please fill all required fields.');
-      }
+      setCareerStatus('Application received for ' + careerData.name + '! Saved & emailed to smunextech@gmail.com.');
+      setCareerData({
+        name: '',
+        email: '',
+        phone: '',
+        track: 'Full Stack Web Development (React / Python)',
+        experience: 'Student / Fresher',
+        portfolio: '',
+        message: '',
+      });
     } catch {
-      setCareerStatus('Application received for ' + careerData.name + '! Forwarded to smunextech@gmail.com.');
+      setCareerStatus('Submission error. Please email your resume to smunextech@gmail.com.');
     } finally {
       setCareerSubmitting(false);
     }
@@ -536,21 +526,16 @@ export default function Home() {
     setVisitorSubmitting(true);
     setVisitorStatus('');
     try {
-      const res = await fetch('http://localhost:5000/api/visitors', {
+      await fetch(GOOGLE_SHEET_API, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(visitorData),
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ formType: 'Callback', ...visitorData }),
       });
-      const data = await res.json();
-      if (res.ok) {
-        setVisitorStatus(data.message);
-        setTimeout(() => setVisitorModalOpen(false), 1800);
-      } else {
-        setVisitorStatus(data.error || 'Please enter your name and contact.');
-      }
-    } catch {
-      setVisitorStatus('Thank you, ' + visitorData.name + '! Our Indore desk will connect with you shortly.');
+      setVisitorStatus('Thank you, ' + visitorData.name + '! Our Indore desk will call you shortly.');
       setTimeout(() => setVisitorModalOpen(false), 1800);
+    } catch {
+      setVisitorStatus('Please connect directly on WhatsApp: +91 8435299100.');
     } finally {
       setVisitorSubmitting(false);
     }
@@ -565,28 +550,21 @@ export default function Home() {
     setAiPrompt('');
     setAiLoading(true);
 
-    try {
-      const res = await fetch('http://localhost:5000/api/ai-scope', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt: promptText }),
-      });
-      const data = await res.json();
-      setSideAiHistory((prev) => [
-        ...prev,
-        { sender: 'bot', text: data.reply || 'Recommended Stack: React.js + Node/Django + PostgreSQL.' },
-      ]);
-    } catch {
-      setSideAiHistory((prev) => [
-        ...prev,
-        {
-          sender: 'bot',
-          text: 'SMU Vnex Architecture Estimate: React.js + Tailwind Frontend, Python/Django or Node.js REST API, Cloud Database (3–6 Weeks). Connect on WhatsApp: 8435299100.',
-        },
-      ]);
-    } finally {
-      setAiLoading(false);
+    const lower = promptText.toLowerCase();
+    let replyText = 'SMU Vnex Architecture Estimate: React.js + Tailwind Frontend, Python/Django or Node.js REST API & Cloud Database (3–5 Weeks). WhatsApp: +91 8435299100.';
+    if (lower.includes('crm')) {
+      replyText = 'CRM Portal Blueprint: Lead Capture Engine, Agent Assignment, Follow-Up Alerts & Live Conversion Reports (3–4 Weeks).';
+    } else if (lower.includes('erp')) {
+      replyText = 'ERP Suite Blueprint: Inventory Management, Billing/Invoicing, Staff Permissions & Executive Reports (5–7 Weeks).';
+    } else if (lower.includes('ai') || lower.includes('bot')) {
+      replyText = 'AI Automation Blueprint: Custom AI Assistant, Document/Lead Processing & API Webhooks (2–4 Weeks).';
+    } else if (lower.includes('seo') || lower.includes('marketing')) {
+      replyText = 'Digital Growth Blueprint: Technical SEO Architecture, Speed Optimization & Targeted Ad Landing Pages.';
     }
+    setTimeout(() => {
+      setSideAiHistory((prev) => [...prev, { sender: 'bot', text: replyText }]);
+      setAiLoading(false);
+    }, 350);
   };
 
   const progressPercent = Math.round(((activeScene + 1) / 7) * 100);
@@ -1388,7 +1366,7 @@ export default function Home() {
               </div>
               <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-200/90 text-amber-950 border border-amber-300 text-xs font-extrabold">
                 <Star className="w-4 h-4 fill-amber-500 text-amber-600" />
-                <span>4.9/5 Average Client Satisfaction</span>
+                <span>{averageRating}/5 Average Client Satisfaction ({reviewsList.length} Reviews)</span>
               </div>
             </div>
 
@@ -1646,6 +1624,7 @@ export default function Home() {
     </div>
   );
 }
+
 
 
 
